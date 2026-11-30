@@ -38,7 +38,7 @@ function pageView(
 }
 
 suite("Website and PostgreSQL containers", { timeout: 30000 }, () => {
-	test("provides standard favicon and manifest links on published pages", async () => {
+	test("provides favicon, Apple touch icon, and manifest links on published pages", async () => {
 		for (const path of [
 			"/",
 			"/blog",
@@ -51,22 +51,29 @@ suite("Website and PostgreSQL containers", { timeout: 30000 }, () => {
 				/<head\b[^>]*>([\s\S]*?)<\/head>/,
 			)?.[1];
 			assert.ok(head);
-			assert.doesNotMatch(head, /apple-touch-icon/);
 			const links = head.match(/<link\b[^>]*>/g) ?? [];
-			const favicon = links.find(
-				(link) =>
-					link.includes('rel="icon"') &&
-					link.includes('type="image/png"'),
-			);
-			assert.ok(
-				favicon,
-				`${path} must advertise a standard PNG favicon.`,
-			);
-			const faviconHref = favicon.match(/href="([^"]+)"/)?.[1];
-			assert.ok(faviconHref);
-			const iconResponse = await fetch(new URL(faviconHref, origin));
-			assert.equal(iconResponse.status, 200);
-			assert.equal(iconResponse.headers.get("content-type"), "image/png");
+			for (const relationship of ["icon", "apple-touch-icon"]) {
+				const icon = links.find(
+					(link) =>
+						link.includes(`rel="${relationship}"`) &&
+						link.includes('type="image/png"'),
+				);
+				assert.ok(
+					icon,
+					`${path} must advertise a PNG ${relationship} link.`,
+				);
+				assert.match(icon, /sizes="192x192"/);
+				const iconHref = icon.match(/href="([^"]+)"/)?.[1];
+				assert.ok(iconHref);
+				const iconUrl = new URL(iconHref, origin);
+				assert.equal(iconUrl.pathname, "/icon.png");
+				const iconResponse = await fetch(iconUrl);
+				assert.equal(iconResponse.status, 200);
+				assert.equal(
+					iconResponse.headers.get("content-type"),
+					"image/png",
+				);
+			}
 			const manifestLink = links.find((link) =>
 				link.includes('rel="manifest"'),
 			);

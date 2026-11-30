@@ -58,6 +58,14 @@ export default async function RootLayout({
 			lang="en"
 			data-scroll-behavior="smooth"
 		>
+			<head>
+				<link
+					rel="apple-touch-icon"
+					href="/icon.png"
+					sizes="192x192"
+					type="image/png"
+				/>
+			</head>
 			<body>
 				<a className="skip-link" href="#main-content">
 					skip to content
